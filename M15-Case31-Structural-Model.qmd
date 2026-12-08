@@ -1,0 +1,344 @@
+---
+title: "Case 31: Structural Model and Hypothesis Testing"
+author: "Georgia Monjarrez"
+date: "2026-12-07"
+format:
+  html:
+    toc: true
+    toc-title: "Table of contents"
+    toc-depth: 3
+    toc-location: right
+    smooth-scroll: true
+    date-format: long
+    number-sections: true
+    embed-resources: true
+    code-fold: true
+    code-summary: "R code"
+---
+
+<style>
+body { max-width: 62rem; padding: 2.5rem 1.5rem; font-family: system-ui, sans-serif; color: #24333f; line-height: 1.55; }
+h1, h2, h3 { color: #182f42; line-height: 1.2; }
+h1[data-number], h2 { margin-top: 2.4rem; border-bottom: 1px solid #d9e1e8; padding-bottom: .35rem; }
+h1[data-number] { font-size: 1.55rem; }
+pre { overflow-x: auto; background: #f5f7f9; padding: .85rem; }
+a { color: #235779; }
+table { display: block; overflow-x: auto; font-size: .88rem; }
+img { max-width: 100%; height: auto; }
+summary { cursor: pointer; }
+@media (min-width: 1180px) {
+  body { margin-left: max(2rem, calc((100vw - 74rem) / 2)); margin-right: 18rem; }
+  nav#TOC { position: fixed; right: max(1.25rem, calc((100vw - 84rem) / 2)); top: 3rem;
+    max-width: 14rem; max-height: 88vh; overflow-y: auto; font-size: .87rem; }
+  nav#TOC ul { padding-left: 1rem; }
+}
+</style>
+
+## Purpose and case context
+
+This study examines whether employee proficiencies are associated with operational effectiveness and members' overall evaluation of managerial and operational efficiency at Employees Federal Credit Union.
+
+## Learning notes
+
+In lavaan, `=~` defines how survey items measure a factor and `~` specifies a regression. A standardized path describes the change in the outcome in standard deviations per standard-deviation increase in the predictor, conditional on the other predictors. The `:=` operator defines the indirect association as the product of two paths. Convergence, admissible variances and model fit are separate checks.
+
+## Hypotheses and model rationale
+
+| Case basis | Predictor | Outcome | Variable type | Expected relationship | Planned test |
+|---|---|---|---|---|---|---|
+| R3/R6 extension | Employee proficiencies | Operational effectiveness | Latent to latent | Positive | Path a |
+| H3/H5 item-level rationale | Operational effectiveness | Q37r | Latent to observed | Positive | Path b |
+| R3/R6 extension | Employee proficiencies | Q37r | Latent to observed | Positive | Direct path cprime |
+| R4 | Q38 | Employee proficiencies, operational effectiveness, Q37r | Observed to latent/observed | Non-directional | Residence paths |
+| Loan experience control | Q27 | Operational effectiveness, Q37r | Observed to latent/observed | Non-directional | Loan-status paths |
+| Integrated model extension | Employee proficiencies | Q37r via operational effectiveness | Latent to observed | Positive | Indirect a × b |
+
+Courteous, helpful staff may make it easier for members to use services and may also influence their overall impressions of management (R3/R6). Reliable statements, confidentiality and responsive lending may likewise accompany better overall efficiency ratings. Q38 addresses whether staff and operational perceptions differ by residence (R4a/R4c), since access and contact may vary by location. Q27 adjusts for current exposure to lending processes, which can shape operational and overall ratings.
+
+The M15 handout calls the separate Q31–Q34 paths to Q37r original H3 in its overview and H5a–H5d in its modeling instructions. They concern confidentiality, prompt processing, adequacy of services and ease of applying, respectively. In the integrated model these four items measure operational effectiveness. The item-level follow-up estimates their separate associations. The earlier data-analysis table assigns H1 to Q13r and Q33 and H2 to a paired Q8r–Q30 comparison. M15 uses those labels for different loan-status questions. Neither set of H1/H2 comparisons is part of this integrated model.
+
+## Constructs and variable roles
+
+| Construct | Indicators | Role |
+|---|---|---|
+| Employee proficiencies | q3, q4, q5, q6 | Latent predictor; endogenous with residence control |
+| Operational effectiveness | q9_r, q10_r, q11, q12, q31–q34 | Latent intermediate outcome |
+| Overall managerial and operational efficiency | q37_r | Observed outcome |
+| Current loan status | q27 | Observed control |
+| Headquarters-area residence | q38 | Observed grouping-related predictor |
+
+## Proposed model
+
+```{r}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 4.5
+#| fig-alt: "Paths from staff to operations and overall efficiency, from operations to overall efficiency, from loan status to operations and overall efficiency, and from residence to all three. Staff and operations each point to their survey indicators."
+par(mar = rep(.2, 4))
+plot.new()
+plot.window(c(0, 10), c(0, 8), xaxs = "i", yaxs = "i")
+box_node <- function(x, y, w, label, fill, h = .8) {
+  rect(x - w/2, y - h/2, x + w/2, y + h/2, col = fill, border = "#6C8090")
+  text(x, y, label, col = "#182F42", cex = .93)
+}
+edge <- function(x, y, x2, y2, col = "#284E6B", lty = 1) {
+  arrows(x, y, x2, y2, length = .09, angle = 23, col = col, lty = lty)
+}
+latent <- "#DDEBF4"
+observed <- "#F1F4F6"
+box_node(2, 7.2, 2.25, "Q38 residence", observed)
+box_node(8, 7.2, 2.25, "Q27 loan status", observed)
+box_node(5, 6, 3.2, "Employee proficiencies", latent)
+box_node(5, 4, 3.2, "Operational effectiveness", latent)
+box_node(5, 1.35, 3.2, "Q37r overall efficiency", observed)
+box_node(8.35, 6, 2.15, "Q3–Q6", observed)
+box_node(8.35, 4, 2.35, "Q9r, Q10r, Q11, Q12\nQ31–Q34", observed, 1.08)
+edge(5, 5.6, 5, 4.4)
+edge(5, 3.6, 5, 1.75)
+segments(3.6, 5.6, 2.1, 3.6, col = "#284E6B")
+edge(2.1, 3.6, 3.4, 1.62)
+text(c(5.2, 5.2, 2.25), c(5, 2.65, 2.95), c("a", "b", "c′"), cex = .86)
+edge(6.6, 6, 7.275, 6, "#6C8090", 3)
+edge(6.6, 4, 7.175, 4, "#6C8090", 3)
+edge(2.65, 6.8, 4.45, 6.4, "#6C8090", 2)
+edge(2, 6.8, 3.4, 4.23, "#6C8090", 2)
+segments(1.45, 6.8, .52, 2.2, col = "#6C8090", lty = 2)
+edge(.52, 2.2, 3.4, 1.47, "#6C8090", 2)
+edge(7.6, 6.8, 6.1, 4.4, "#6C8090", 2)
+segments(8.95, 6.8, 9.8, 2.2, col = "#6C8090", lty = 2)
+edge(9.8, 2.2, 6.6, 1.45, "#6C8090", 2)
+legend("bottom", c("Structural path", "Observed control", "Indicator loading"),
+       col = c("#284E6B", "#6C8090", "#6C8090"), lty = c(1, 2, 3),
+       horiz = TRUE, bty = "n", cex = .84)
+```
+
+The indirect association follows employee proficiencies → operational effectiveness → Q37r. The residence path to employee proficiencies is included to reflect R4 explicitly.
+
+## Data preparation
+
+To rerender, place the course SPSS file beside this QMD or set `CASE31_DATA` to its path before running `quarto render`. Q27 and Q38 use 1 for yes and 0 for no (reference group). Q37r ranges from 1 (very poor) to 5 (excellent). No-opinion ratings are missing.
+
+```{r}
+suppressPackageStartupMessages({
+  library(haven)
+  library(lavaan)
+  library(knitr)
+})
+raw <- read_sav(Sys.getenv("CASE31_DATA", "Case 31 Data_efcu_4.sav"))
+names(raw) <- tolower(names(raw))
+items <- c("q3", "q4", "q5", "q6", "q9_r", "q10_r", "q11", "q12",
+           "q31", "q32", "q33", "q34")
+vars <- c(items, "q27", "q38", "q37_r")
+stopifnot(all(vars %in% names(raw)))
+x <- as.data.frame(lapply(raw[vars], as.numeric))
+stopifnot(all(x$q9_r == 6 - as.numeric(raw$q9), na.rm = TRUE),
+          all(x$q10_r == 5 - as.numeric(raw$q10), na.rm = TRUE),
+          all(x$q37_r == 6 - as.numeric(raw$q37), na.rm = TRUE))
+for (v in c("q27", "q38")) {
+  coding <- attr(raw[[v]], "labels")
+  stopifnot(identical(tolower(names(coding)), c("yes", "no")),
+            all(unname(coding) == c(1, 2)),
+            all(x[[v]] %in% c(1, 2)))
+}
+valid <- function(z, levels) ifelse(z %in% levels, z, NA_real_)
+rating_items <- c("q3", "q4", "q5", "q6", "q9_r", "q31", "q32", "q33",
+                  "q34", "q37_r")
+for (v in rating_items) x[[v]] <- valid(x[[v]], 1:5)
+x$q10_r <- valid(x$q10_r, 1:4)
+x$q11 <- 3 - valid(x$q11, 1:2)
+x$q12 <- 3 - valid(x$q12, 1:2)
+x$loan_status <- 2-x$q27
+x$residence <- 2-x$q38
+analysis <- x[c(items,"q37_r","loan_status","residence")]
+z <- analysis[complete.cases(analysis), ]
+audit <- t(vapply(analysis, function(v) {
+  c(Min = min(v, na.rm = TRUE), Max = max(v, na.rm = TRUE), Missing = sum(is.na(v)))
+}, numeric(3)))
+kable(audit, caption = "Coding ranges and missingness after recoding")
+```
+
+Of `r nrow(analysis)` responses, `r nrow(z)` entered both the current CFA and SEM. As in M13, 22 undocumented Q12 responses coded 3 were set to missing. Seven respondents lacked Q37r, four of whom also lacked valid Q12. Q11 and Q12 were reversed so the higher category indicates yes. The stored Q9, Q10 and Q37 reversals were verified against the original fields. No centering was applied.
+
+## Measurement and structural analysis
+
+The primary specification retains all required indicators to permit comparison with Assignment 1. WLSMV treats the survey ratings as ordered categories; listwise deletion provides a common analysis sample. Estimates are exploratory given the prior measurement problems. A robust maximum-likelihood (MLR) sensitivity fit uses the same 103 members and treats the ordered rating scores as numeric. This isolates the change in estimation from a change in sample membership. Both models retain the required indicators.
+
+```{r}
+measurement <- '
+Employee_Proficiencies =~ q3 + q4 + q5 + q6
+Operational_Effectiveness =~ q9_r + q10_r + q11 + q12 + q31 + q32 + q33 + q34
+'
+sem_model <- paste0(measurement, '
+Employee_Proficiencies ~ residence
+Operational_Effectiveness ~ a*Employee_Proficiencies + loan_status + residence
+q37_r ~ b*Operational_Effectiveness + cprime*Employee_Proficiencies + loan_status + residence
+indirect := a*b
+total := cprime + a*b
+')
+cfa_fit <- cfa(measurement, data=z, ordered=items, estimator="WLSMV", std.lv=TRUE)
+fit <- sem(sem_model, data = z, ordered = c(items, "q37_r"),
+           estimator = "WLSMV", std.lv = TRUE)
+# Same cases and paths, with ratings treated as numeric.
+mlr_fit <- sem(sem_model, data = z, estimator = "MLR", std.lv = TRUE)
+stopifnot(all(vapply(list(cfa_fit, fit, mlr_fit), lavInspect,
+                     logical(1), what = "converged")))
+```
+
+## Results
+
+### Assignment 1 measurement review
+
+| Measure | Prior result |
+|---|---:|
+| Scaled CFI | .806 |
+| Scaled TLI | .758 |
+| Scaled RMSEA | .184 |
+| SRMR | .184 |
+| Factor correlation | .630 |
+| Employee CR / AVE | .916 / .734 |
+| Operations CR / AVE | .693 / .286 |
+
+Employee loadings ranged from .707 to .936. Q12, Q31 and Q34 had weak, nonsignificant loadings; Q11 had a large standard error. The two-factor measurement model showed poor fit and mixed discriminant validity. The MLR sensitivity check also showed poor fit (CFI .779, RMSEA .106). These findings limit confidence in any structural interpretation.
+
+### Current measurement and structural model fit
+
+```{r}
+metrics <- c("chisq.scaled", "df.scaled", "pvalue.scaled", "cfi.scaled",
+             "tli.scaled", "rmsea.scaled", "rmsea.ci.lower.scaled",
+             "rmsea.ci.upper.scaled", "srmr")
+names_metrics <- c("Scaled chi-square", "Degrees of freedom", "p", "Scaled CFI",
+                   "Scaled TLI", "Scaled RMSEA", "RMSEA lower 90% CI",
+                   "RMSEA upper 90% CI", "SRMR")
+fit_results <- cbind(
+  CFA = fitMeasures(cfa_fit, metrics),
+  SEM = fitMeasures(fit, metrics),
+  MLR = fitMeasures(mlr_fit, metrics)
+)
+fit_display <- matrix(sprintf("%.3f", fit_results), nrow = length(metrics),
+                      dimnames = list(names_metrics, colnames(fit_results)))
+fit_display[2, ] <- format(fit_results[2, ], trim = TRUE)
+fit_display[3, ] <- format.pval(fit_results[3, ], digits = 3, eps = .001)
+colnames(fit_display) <- c("WLSMV CFA", "WLSMV SEM", "MLR SEM")
+kable(fit_display)
+
+p_text <- function(p) format.pval(p, digits = 3, eps = .001)
+loading_table <- function(object) {
+  loadings <- subset(standardizedSolution(object), op == "=~")
+  data.frame(Factor = gsub("_", " ", loadings$lhs), Item = loadings$rhs,
+             Loading = loadings$est.std, SE = loadings$se,
+             p = p_text(loadings$pvalue))
+}
+kable(loading_table(cfa_fit), digits = 3, caption = "Standardized CFA loadings")
+kable(loading_table(fit), digits = 3, caption = "Standardized WLSMV SEM loadings")
+variance <- subset(parameterEstimates(fit), op == "~~" & lhs == rhs & est < 0)
+kable(variance[c("lhs", "est")], col.names = c("Item", "Residual variance"),
+      digits = 3, row.names = FALSE)
+```
+
+The CFA on the SEM sample reproduced the poor fit in M13. Its factor correlation was `r sprintf("%.3f", lavInspect(cfa_fit, "cor.lv")[1, 2])`. M13 also found mixed discriminant validity because its factor correlation exceeded the square root of operations AVE. The high staff loadings and reliability were more consistent than the operations loadings. Sparse Q11 responses and near-perfect estimated ordinal correlations reduced stability.
+
+The ordinal SEM converged, but lavaan's admissibility check failed. Q4 loaded above 1 and both Q4 and Q37r had negative residual variances. The apparently favorable scaled CFI and RMSEA are undermined by that result and by SRMR of .207. The MLR solution passed the admissibility check, but its CFI (.733), RMSEA (.105) and SRMR (.093) still indicate poor fit. I use MLR to describe sensitivity and treat all integrated paths as exploratory.
+
+### Hypothesis testing
+
+```{r}
+paths <- subset(standardizedSolution(mlr_fit), op == "~")
+ordinal_paths <- subset(standardizedSolution(fit), op == "~")
+stopifnot(identical(paths[c("lhs", "rhs")], ordinal_paths[c("lhs", "rhs")]))
+hypotheses <- c("R4a", "R3/R6 extension", "Loan control", "R4c",
+                "H5 rationale", "R3/R6 extension", "Loan control", "R4c")
+directions <- c("Any", "Positive", "Any", "Any", "Positive", "Positive", "Any", "Any")
+interpretation <- c("Staff contrast is inconclusive",
+                    "Higher staff ratings track better operations ratings",
+                    "Current borrowers rate operations lower",
+                    "Operations contrast is inconclusive",
+                    "Operations path to Q37r is imprecise",
+                    "Direct staff path to Q37r is imprecise",
+                    "Loan contrast on Q37r is inconclusive",
+                    "Residence contrast on Q37r is inconclusive")
+short_names <- c(Employee_Proficiencies = "Staff", Operational_Effectiveness = "Operations",
+                 q37_r = "Q37r", loan_status = "Q27", residence = "Q38")
+path_table <- data.frame(
+  Basis = hypotheses,
+  Path = paste(short_names[paths$rhs], "→", short_names[paths$lhs]),
+  Expected = directions,
+  WLSMV = ordinal_paths$est.std,
+  MLR = paths$est.std,
+  SE = paths$se,
+  "MLR 95% CI" = sprintf("[%.3f, %.3f]", paths$ci.lower, paths$ci.upper),
+  p = p_text(paths$pvalue),
+  Decision = ifelse(paths$pvalue < .05 & (directions == "Any" | paths$est.std > 0),
+                    "Exploratory support", "Not supported"),
+  Interpretation = interpretation,
+  check.names = FALSE
+)
+kable(path_table, digits = 3, caption = "Standardized paths and MLR sensitivity tests")
+```
+
+The WLSMV coefficients document the attempted ordinal fit. The SEs, intervals, p-values and decisions come from MLR using two-sided tests at .05. Staff proficiency was positively associated with operational effectiveness (β = .726, p < .001), and members with current loans rated operations lower (β = −.355, p = .002) on the standardized scale. Neither residence contrast for the two latent constructs reached .05. The direct predictors of Q37r were inconclusive.
+
+### Direct, indirect and total associations
+
+```{r}
+effects <- function(object, estimator) {
+  s <- subset(standardizedSolution(object), label %in% c("cprime", "indirect", "total"))
+  data.frame(Estimator = estimator, Association = c("Direct", "Indirect", "Total"),
+             Beta = s$est.std, SE = s$se,
+             "95% CI" = sprintf("[%.3f, %.3f]", s$ci.lower, s$ci.upper),
+             p = p_text(s$pvalue), check.names = FALSE)
+}
+kable(rbind(effects(fit, "WLSMV (inadmissible)"), effects(mlr_fit, "MLR")), digits = 3)
+```
+
+Under MLR, the direct staff association with Q37r was imprecise. The indirect association through operations was positive (.629), but its 95% interval included zero. The total association was positive (.559, 95% CI [.420, .698]). The total summarizes the two modeled routes and does not establish that operations transmit a staff effect. Members rated all three in the same survey.
+
+### Diagnostic review and item-level follow-up
+
+```{r}
+mi <- modindices(fit, sort. = TRUE)
+kable(head(mi[c("lhs", "op", "rhs", "mi", "epc")], 5), digits = 3,
+      row.names = FALSE, caption = "Largest ordinal-SEM modification indices")
+```
+
+The largest index concerns shared residual variation between Q10 and Q11, two items about statements. Their common wording context is worth reviewing in a larger sample. Freeing that residual would leave the broader validity problems unresolved.
+
+Because M13 showed weak convergence for operations, I also estimated the separate Q31–Q34 associations with Q37r. This exploratory regression follows the item roles in H5a–H5d and uses respondents with valid scores on those five items. The four item estimates are conditional on one another. The regression treats the five-point scores as numeric and uses robust standard errors.
+
+```{r}
+item_model <- 'q37_r ~ q31 + q32 + q33 + q34'
+item_data <- analysis[c("q37_r", "q31", "q32", "q33", "q34")]
+item_fit <- sem(item_model, data = item_data, estimator = "MLR", missing = "listwise")
+item <- subset(standardizedSolution(item_fit), op == "~")
+kable(data.frame(
+  Hypothesis = c("H5a", "H5b", "H5c", "H5d"),
+  Predictor = c("Q31 confidentiality", "Q32 prompt processing",
+                "Q33 services meet needs", "Q34 ease of applying"),
+  Beta = item$est.std, SE = item$se,
+  "95% CI" = sprintf("[%.3f, %.3f]", item$ci.lower, item$ci.upper),
+  p = p_text(item$pvalue),
+  Decision = ifelse(item$est.std > 0 & item$pvalue < .05,
+                    "Exploratory support", "Not supported"),
+  check.names = FALSE
+), digits = 3, caption = paste("Item-level follow-up, N =", lavInspect(item_fit, "nobs")))
+```
+
+Confidentiality (H5a), prompt processing (H5b) and services meeting members' needs (H5c) showed positive associations with Q37r. Prompt processing had the largest standardized association (β = .340). The interval for ease of applying (H5d) included zero.
+
+## Managerial meaning and limitations
+
+Staff experiences and operational ratings move together in the integrated sensitivity model. Borrower feedback on loan processing and whether financial services meet members' needs gives management specific areas to investigate. Q27 identifies current borrowers. The dataset lacks the borrowing screener and reasons (Q28 and Q29), so the model cannot explain why members used other lenders. A follow-up survey could verify the Q12 coding, measure statement quality and lending processes with multiple items, and collect feedback at different points in the loan process.
+
+## Conclusion
+
+Employee proficiencies had stronger measurement evidence than operational effectiveness in M13 and M15. The integrated MLR analysis showed a positive staff–operations association and less favorable operational ratings among current borrowers, with poor overall fit. The direct and indirect staff associations with Q37r were inconclusive. The separate survey items give management a more specific basis for follow-up than the weak operations factor.
+
+## References
+
+- *Case 31: Employees Federal Credit Union*. Course questionnaire, SPSS data, Case 31 Data Analysis Table and M15 assignment instructions.
+- Monjarrez, G. (2026). [Case 31 Measurement Model Assessment](https://gmonjarrez.github.io/ibm-6500-sql-learning-portfolio/M13-Case31-Measurement-Model.html).
+- Rosseel, Y. (2012). lavaan: An R package for structural equation modeling. *Journal of Statistical Software, 48*(2). <https://doi.org/10.18637/jss.v048.i02>.
+
+## Appendix: Reproducibility and Publication Links
+
+- [GitHub repository](https://github.com/gmonjarrez/ibm-6500-sql-learning-portfolio)
+- [GitHub Pages report](https://gmonjarrez.github.io/ibm-6500-sql-learning-portfolio/M15-Case31-Structural-Model.html)
